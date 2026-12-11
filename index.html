@@ -2304,7 +2304,7 @@ function renderNav(){
   if(state.isAdmin) extra = `<button type="button" class="tab" onclick="state.stage='admin';render();">🛠 Panel admin</button>` + extra;
   qs('spine').innerHTML = `<div class="brand"><div class="crest">${CREST_SVG}</div><h1>Agenda Dominical</h1><p>${escapeHtml(state.barrioNombre)||'Agenda dominical del barrio'}</p></div>${spine}
     <div style="margin-top:auto;">${extra}</div>
-    <div class="footer-note">"La reverencia invita a la revelación."<br>— Élder Boyd K. Packer<br><span style="opacity:.6">Versión 10-dic (pdf v2)</span></div>`;
+    <div class="footer-note">"La reverencia invita a la revelación."<br>— Élder Boyd K. Packer<br><span style="opacity:.6">Versión 10-dic (pdf v3)</span></div>`;
   qs('topbar').innerHTML = spine + extra;
 }
 
@@ -3391,7 +3391,9 @@ function cargarPdfJs(){
 function limpiarLineasMiembros(lineas){
   const salida = [], vistos = new Set();
   for(let l of lineas){
-    l = l.replace(/\s+/g,' ').trim();
+    l = l.normalize('NFC').replace(/\s+/g,' ').trim();
+    // reparar letras con tilde/ñ separadas: "Cede ñ o" -> "Cedeño"
+    l = l.replace(/(\p{Ll}) ([áéíóúñüÁÉÍÓÚÑÜ]) (?=\p{Ll})/gu,'$1$2').replace(/(\p{Ll}) ([áéíóúñü])(?= |$)/gu,'$1$2').replace(/(\p{Ll}[áéíóúñü]) (?=\p{Ll}( |$))/gu,'$1');
     if(!l) continue;
     // quitar palabras con dígitos (edades, fechas, teléfonos) y símbolos sueltos
     l = l.split(' ').filter(w=>!/\d/.test(w) && !/^[|•·\-–—_\/\\]+$/.test(w)).join(' ').trim();
@@ -3431,13 +3433,15 @@ window.miembrosDesdePdf = async function(input){
       Object.keys(filas).map(Number).sort((a,b)=>b-a).forEach(y=>{
         const its2 = filas[y].sort((a,b)=>a.x-b.x);
         // unir fragmentos pegados (tildes/letras partidas) y separar columnas por huecos grandes
-        const celdas = []; let act = its2[0].t, fin = its2[0].x+its2[0].w, h = its2[0].h;
+        const celdas = []; let prevLen = its2[0].t.trim().length, act = its2[0].t, fin = its2[0].x+its2[0].w, h = its2[0].h;
         for(let i=1;i<its2.length;i++){
           const c = its2[i], hueco = c.x - fin;
+          const acc = /^[áéíóúñüÁÉÍÓÚÑÜ]$/.test(c.t), prevAcc = /[áéíóúñü]$/.test(act) && prevLen===1;
           if(hueco > h*1.8){ celdas.push(act); act = c.t; }
+          else if((acc && !/[ÁÉÍÓÚÑÜ]/.test(c.t)) || prevAcc){ act += c.t; }
           else if(hueco > h*0.18 && !/\s$/.test(act) && !/^\s/.test(c.t)){ act += ' '+c.t; }
           else act += c.t;
-          fin = c.x + c.w; h = Math.max(h, c.h);
+          fin = c.x + c.w; h = Math.max(h, c.h); prevLen = c.t.trim().length;
         }
         celdas.push(act);
         const ok = celdas.map(c=>c.normalize('NFC').trim()).filter(Boolean);
