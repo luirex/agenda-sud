@@ -2304,7 +2304,7 @@ function renderNav(){
   if(state.isAdmin) extra = `<button type="button" class="tab" onclick="state.stage='admin';render();">🛠 Panel admin</button>` + extra;
   qs('spine').innerHTML = `<div class="brand"><div class="crest">${CREST_SVG}</div><h1>Agenda Dominical</h1><p>${escapeHtml(state.barrioNombre)||'Agenda dominical del barrio'}</p></div>${spine}
     <div style="margin-top:auto;">${extra}</div>
-    <div class="footer-note">"La reverencia invita a la revelación."<br>— Élder Boyd K. Packer<br><span style="opacity:.6">Versión 10-dic (limpio)</span></div>`;
+    <div class="footer-note">"La reverencia invita a la revelación."<br>— Élder Boyd K. Packer<br><span style="opacity:.6">Versión 10-dic (pdf miembros)</span></div>`;
   qs('topbar').innerHTML = spine + extra;
 }
 
@@ -3366,12 +3366,71 @@ function renderConfig(){
   <fieldset>
     <legend>Miembros del barrio (para buscar discursantes)</legend>
     <p class="hint">Pega aquí tu listado de miembros, uno por línea (o separados por coma). Al escribir un nombre en "Discursantes" te irán apareciendo las coincidencias de esta lista, aunque la persona nunca haya hablado antes.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 10px;">
+      <label class="btn-secondary" style="cursor:pointer;margin:0;display:inline-block;">Subir PDF con el listado<input type="file" accept="application/pdf" hidden onchange="miembrosDesdePdf(this)"></label>
+      <span class="hint" id="miembros-pdf-estado" style="margin:0;"></span>
+    </div>
     <textarea id="config-miembros-bulk" class="auto-grow" rows="1" placeholder="Ej.:&#10;Juan Pérez&#10;María López&#10;Carlos Sánchez" oninput="autoGrow(this)"></textarea>
     <button type="button" class="btn-primary" onclick="cargarMiembrosBulk()">Agregar a la lista</button>
     <label style="margin-top:16px;">Lista actual (${(state.config.miembros||[]).length})</label>
     <div id="config-miembros"></div>
   </fieldset>`;
 }
+
+/* ---- Importar miembros desde PDF (pdf.js) ---- */
+function cargarPdfJs(){
+  if(window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  return new Promise((ok,fallo)=>{
+    const sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    sc.onload = ()=>{ window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; ok(window.pdfjsLib); };
+    sc.onerror = ()=>fallo(new Error('No se pudo cargar el lector de PDF (revisa tu conexión o bloqueadores).'));
+    document.head.appendChild(sc);
+  });
+}
+function limpiarLineasMiembros(lineas){
+  const salida = [], vistos = new Set();
+  for(let l of lineas){
+    l = l.replace(/\s+/g,' ').trim();
+    if(!l) continue;
+    // quitar palabras con dígitos (edades, fechas, teléfonos) y símbolos sueltos
+    l = l.split(' ').filter(w=>!/\d/.test(w) && !/^[|•·\-–—_\/\\]+$/.test(w)).join(' ').trim();
+    if(l.length<5 || !/[A-Za-zÁÉÍÓÚÑáéíóúñ]{2}/.test(l)) continue;
+    if(/^(p[aá]gina|page|nombre|apellidos?|miembros?|barrio|rama|estaca|listado|lista|fecha|total|direcci[oó]n|tel[eé]fono|edad|sexo|ordenanza)\b/i.test(l)) continue;
+    // "Apellidos, Nombres" -> "Nombres Apellidos"
+    const partes = l.split(',').map(x=>x.trim()).filter(Boolean);
+    if(partes.length===2) l = partes[1]+' '+partes[0]; else l = partes.join(' ');
+    if(l.split(' ').length<2) continue;
+    const clave = l.toLowerCase();
+    if(vistos.has(clave)) continue; vistos.add(clave); salida.push(l);
+  }
+  return salida;
+}
+window.miembrosDesdePdf = async function(input){
+  const f = input.files && input.files[0]; input.value=''; if(!f) return;
+  const est = qs('miembros-pdf-estado'); const campo = qs('config-miembros-bulk');
+  try{
+    if(est) est.textContent = 'Leyendo PDF…';
+    const lib = await cargarPdfJs();
+    const pdf = await lib.getDocument({data: await f.arrayBuffer()}).promise;
+    const lineas = [];
+    for(let n=1;n<=pdf.numPages;n++){
+      const pag = await pdf.getPage(n); const tc = await pag.getTextContent();
+      const filas = {};
+      tc.items.forEach(it=>{ if(!it.str||!it.str.trim()) return; const y = Math.round(it.transform[5]/3); (filas[y]=filas[y]||[]).push({x:it.transform[4], t:it.str}); });
+      Object.keys(filas).map(Number).sort((a,b)=>b-a).forEach(y=>{
+        const celdas = filas[y].sort((a,b)=>a.x-b.x).map(c=>c.t);
+        // cada celda (columna) puede ser un nombre; si solo hay una, es la línea completa
+        if(celdas.length>1 && celdas.every(c=>/[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(c)&&c.trim().split(/\s+/).length>=2)) celdas.forEach(c=>lineas.push(c)); else lineas.push(celdas.join(' '));
+      });
+    }
+    const nombres = limpiarLineasMiembros(lineas);
+    if(!nombres.length){ if(est) est.textContent=''; alert('No se encontró texto de nombres en el PDF. Si es un documento escaneado (imagen), no se puede leer; usa uno con texto seleccionable.'); return; }
+    campo.value = (campo.value.trim()? campo.value.trim()+'\n':'') + nombres.join('\n');
+    autoGrow(campo);
+    if(est) est.textContent = nombres.length+' nombre(s) detectados. Revísalos abajo, corrige lo que haga falta y pulsa "Agregar a la lista".';
+  }catch(e){ if(est) est.textContent=''; alert('No se pudo leer el PDF: '+(e.message||e)); }
+};
 window.cargarMiembrosBulk = function(){
   const campo = qs('config-miembros-bulk');
   const texto = campo.value.trim();
