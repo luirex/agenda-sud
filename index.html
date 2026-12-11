@@ -1240,7 +1240,7 @@ const saveAyuno = debounce(()=>setDoc(refAyuno(), Object.assign({}, state.ayuno,
 window.saveDominical = saveDominical;
 window.saveAyuno = saveAyuno;
 const saveFamilias = debounce(()=>setDoc(refFamilias(), state.familiasData, {merge:true}).catch(onSaveError), 400);
-const saveConfig = debounce(()=>setDoc(refConfig(), state.config, {merge:true}).catch(onSaveError), 400);
+const saveConfig = debounce(()=>setDoc(refConfig(), state.config).catch(onSaveError), 400);
 function onSaveError(e){
   console.error('Error al guardar', e);
   if(!state.saveErrorNotified){ state.saveErrorNotified = true; toast('⚠️ No se pudo guardar. Revisa tu conexión.'); }
@@ -2304,7 +2304,7 @@ function renderNav(){
   if(state.isAdmin) extra = `<button type="button" class="tab" onclick="state.stage='admin';render();">🛠 Panel admin</button>` + extra;
   qs('spine').innerHTML = `<div class="brand"><div class="crest">${CREST_SVG}</div><h1>Agenda Dominical</h1><p>${escapeHtml(state.barrioNombre)||'Agenda dominical del barrio'}</p></div>${spine}
     <div style="margin-top:auto;">${extra}</div>
-    <div class="footer-note">"La reverencia invita a la revelación."<br>— Élder Boyd K. Packer<br><span style="opacity:.6">Versión 10-dic (pdf miembros)</span></div>`;
+    <div class="footer-note">"La reverencia invita a la revelación."<br>— Élder Boyd K. Packer<br><span style="opacity:.6">Versión 10-dic (pdf v2)</span></div>`;
   qs('topbar').innerHTML = spine + extra;
 }
 
@@ -3396,7 +3396,7 @@ function limpiarLineasMiembros(lineas){
     // quitar palabras con dígitos (edades, fechas, teléfonos) y símbolos sueltos
     l = l.split(' ').filter(w=>!/\d/.test(w) && !/^[|•·\-–—_\/\\]+$/.test(w)).join(' ').trim();
     if(l.length<5 || !/[A-Za-zÁÉÍÓÚÑáéíóúñ]{2}/.test(l)) continue;
-    if(/^(p[aá]gina|page|nombre|apellidos?|miembros?|barrio|rama|estaca|listado|lista|fecha|total|direcci[oó]n|tel[eé]fono|edad|sexo|ordenanza)\b/i.test(l)) continue;
+    if(/^(\*|nota\b|fuente\b|p[aá]gina|page|nombre|apellidos?|miembros?|barrio|rama|estaca|listado|lista|fecha|total|direcci[oó]n|tel[eé]fono|edad|sexo|ordenanza)\b/i.test(l)) continue;
     // "Apellidos, Nombres" -> "Nombres Apellidos"
     const partes = l.split(',').map(x=>x.trim()).filter(Boolean);
     if(partes.length===2) l = partes[1]+' '+partes[0]; else l = partes.join(' ');
@@ -3416,12 +3416,32 @@ window.miembrosDesdePdf = async function(input){
     const lineas = [];
     for(let n=1;n<=pdf.numPages;n++){
       const pag = await pdf.getPage(n); const tc = await pag.getTextContent();
+      const alto = pag.view[3]-pag.view[1];
+      const its = tc.items.filter(it=>it.str && it.str.trim());
+      // tamaño de letra más común = cuerpo; lo menor son notas al pie / superíndices
+      const cuenta = {}; its.forEach(it=>{ const h=Math.round(Math.abs(it.transform[3])||it.height||0); cuenta[h]=(cuenta[h]||0)+1; });
+      const hBase = +Object.keys(cuenta).sort((a,b)=>cuenta[b]-cuenta[a])[0] || 0;
       const filas = {};
-      tc.items.forEach(it=>{ if(!it.str||!it.str.trim()) return; const y = Math.round(it.transform[5]/3); (filas[y]=filas[y]||[]).push({x:it.transform[4], t:it.str}); });
+      its.forEach(it=>{
+        const h = Math.abs(it.transform[3])||it.height||0, y0 = it.transform[5];
+        if(hBase && h < hBase*0.88) return;            // letra pequeña: nota al pie
+        if(y0 < pag.view[1] + alto*0.06) return;        // franja inferior de la página
+        const y = Math.round(y0/3); (filas[y]=filas[y]||[]).push({x:it.transform[4], w:it.width||0, h, t:it.str});
+      });
       Object.keys(filas).map(Number).sort((a,b)=>b-a).forEach(y=>{
-        const celdas = filas[y].sort((a,b)=>a.x-b.x).map(c=>c.t);
-        // cada celda (columna) puede ser un nombre; si solo hay una, es la línea completa
-        if(celdas.length>1 && celdas.every(c=>/[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(c)&&c.trim().split(/\s+/).length>=2)) celdas.forEach(c=>lineas.push(c)); else lineas.push(celdas.join(' '));
+        const its2 = filas[y].sort((a,b)=>a.x-b.x);
+        // unir fragmentos pegados (tildes/letras partidas) y separar columnas por huecos grandes
+        const celdas = []; let act = its2[0].t, fin = its2[0].x+its2[0].w, h = its2[0].h;
+        for(let i=1;i<its2.length;i++){
+          const c = its2[i], hueco = c.x - fin;
+          if(hueco > h*1.8){ celdas.push(act); act = c.t; }
+          else if(hueco > h*0.18 && !/\s$/.test(act) && !/^\s/.test(c.t)){ act += ' '+c.t; }
+          else act += c.t;
+          fin = c.x + c.w; h = Math.max(h, c.h);
+        }
+        celdas.push(act);
+        const ok = celdas.map(c=>c.normalize('NFC').trim()).filter(Boolean);
+        if(ok.length>1 && ok.every(c=>/[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(c)&&c.split(/\s+/).length>=2)) ok.forEach(c=>lineas.push(c)); else lineas.push(ok.join(' '));
       });
     }
     const nombres = limpiarLineasMiembros(lineas);
