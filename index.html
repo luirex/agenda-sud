@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root{
     --navy:#152238; --navy-deep:#0D1929;
@@ -433,6 +433,79 @@
   @media (max-width:520px){
     .card-grid,.grid2,.grid3{grid-template-columns:1fr;}
   }
+
+  /* ===== Rediseño 2026: sobrio, plano, tipografía sans ===== */
+  :root{ --font-display:'Inter','Segoe UI',system-ui,sans-serif; --font-body:'Inter','Segoe UI',system-ui,sans-serif;
+    --parchment:#F5F5F3; --parchment-dark:#ECECE8; --card-bg:#FFFFFF; --input-bg:#FFFFFF; --line:#E2E2DD;
+    --ink:#1F2328; --ink-soft:#6A7078; --gold:#8A6D2F; --gold-soft:#8A6D2F; --burgundy:#7A2331; --burgundy-dark:#7A2331; }
+  html[data-theme="dark"]{ --parchment:#131518; --parchment-dark:#1B1E22; --card-bg:#1B1E22; --input-bg:#22262B; --line:#2E3338;
+    --ink:#E8E9EA; --ink-soft:#9AA0A6; --heading:#F0F0F0; --gold-soft:#C9A55C; --btn-sec-border:#3A4047; }
+  body{ font-family:var(--font-body); letter-spacing:0; -webkit-font-smoothing:antialiased; }
+  #page,body{ background-image:none !important; }
+  #spine{ background:var(--navy-deep) !important; box-shadow:none !important; border-right:1px solid rgba(255,255,255,.06); }
+  #spine .brand{ border-bottom:1px solid rgba(255,255,255,.08); }
+  #spine .brand h1{ font-size:16px; font-weight:600; letter-spacing:-.1px; }
+  #spine .brand p,#spine .footer-note{ font-style:normal; }
+  #spine .brand svg,#spine .brand .logo{ opacity:.8; }
+  h2.section-title{ font-size:24px; font-weight:600; letter-spacing:-.3px; margin-bottom:6px; }
+  h2.section-title::after{ display:none !important; }
+  .verse{ font-style:normal; border-left:none; padding-left:0; color:var(--ink-soft); font-size:14px; margin:4px 0 22px; }
+  fieldset{ background:var(--card-bg); border:1px solid var(--line); border-radius:10px; box-shadow:none !important; padding:18px 20px 20px; }
+  legend{ font-family:var(--font-body); font-size:11px; font-weight:600; letter-spacing:.7px; text-transform:uppercase; color:var(--ink-soft);
+    border-bottom:none !important; padding:0 6px; }
+  input[type=text],input[type=date],input[type=time],input[type=number],textarea,select{ border-radius:8px; box-shadow:none !important; border:1px solid var(--line); }
+  input:focus,textarea:focus,select:focus{ border-color:var(--navy); box-shadow:0 0 0 3px rgba(21,34,56,.12) !important; }
+  .btn-primary{ background:var(--navy) !important; box-shadow:none !important; border-radius:8px; font-weight:600; letter-spacing:0; }
+  .btn-primary:hover{ filter:none; background:var(--navy-deep) !important; box-shadow:none !important; }
+  .btn-secondary{ background:var(--card-bg); border:1px solid var(--line); color:var(--ink); border-radius:8px; font-weight:500; box-shadow:none !important; }
+  .btn-secondary:hover{ background:var(--parchment-dark); color:var(--ink); box-shadow:none !important; }
+  .btn-add{ border:1px solid var(--line); border-style:solid; color:var(--ink); background:var(--card-bg); }
+  .btn-add:hover{ background:var(--parchment-dark); border-color:var(--ink-soft); }
+  .btn-remove{ border-radius:8px; }
+  .prog-add{ border:1px solid var(--line); border-radius:8px; background:var(--card-bg); font-weight:500; }
+  .prog-add b{ color:var(--ink-soft); } .prog-add:hover{ border-color:var(--ink-soft); background:var(--parchment-dark); }
+  .theme-toggle-btn{ box-shadow:none !important; border:1px solid var(--line); }
+  .theme-toggle-btn:hover{ transform:none; }
+  .card,.home-card,.card-grid > *{ box-shadow:none !important; border-radius:10px; }
+  .card-grid > *:hover{ transform:none !important; border-color:var(--ink-soft); }
+  body.modo-gate #page{ background:var(--parchment) !important; }
+  body.modo-gate .gate-card{ background:var(--card-bg); border:1px solid var(--line); border-radius:14px; box-shadow:0 1px 3px rgba(0,0,0,.06) !important; }
+  body.modo-gate .gate-card::before{ display:none; }
+  .btn-ingresar{ background:var(--navy) !important; box-shadow:none !important; border-radius:8px; letter-spacing:0; }
+  .btn-ingresar:hover{ transform:none; box-shadow:none !important; background:var(--navy-deep) !important; }
+  .tab{ color:#B9C0CC; border-left:none; border-radius:8px; margin:1px 10px; width:calc(100% - 20px); padding:10px 12px; }
+  .tab.active{ background:rgba(255,255,255,.1) !important; color:#fff !important; box-shadow:none !important; border-radius:8px !important; margin-right:10px !important; }
+  .tab.active .tab-icon{ color:#fff; }
+
+  /* ===== Pulido v2: botones suaves y detalles de diseño ===== */
+  :root{ --tint:#E9EDF3; --tint-2:#DCE3EC; --accent:#2F4468; }
+  html[data-theme="dark"]{ --tint:#232A35; --tint-2:#2C3544; --accent:#8FA6CC; }
+  #page{ background-image:radial-gradient(circle at 1px 1px, rgba(21,34,56,.07) 1px, transparent 0), linear-gradient(180deg, var(--tint) 0, transparent 240px) !important;
+    background-size:22px 22px, 100% 100% !important; background-repeat:repeat, no-repeat !important; }
+  html[data-theme="dark"] #page{ background-image:radial-gradient(circle at 1px 1px, rgba(255,255,255,.05) 1px, transparent 0), linear-gradient(180deg, var(--tint) 0, transparent 240px) !important; }
+  #spine{ background-image:linear-gradient(135deg, rgba(255,255,255,.035) 25%, transparent 25%, transparent 50%, rgba(255,255,255,.035) 50%, rgba(255,255,255,.035) 75%, transparent 75%) !important;
+    background-size:6px 6px !important; background-color:var(--navy-deep) !important; }
+  h2.section-title{ position:relative; padding-left:16px; }
+  h2.section-title::before{ content:''; position:absolute; left:0; top:.2em; bottom:.2em; width:5px; border-radius:4px; background:linear-gradient(180deg,var(--accent),var(--tint-2)); }
+  fieldset{ border-top:3px solid var(--accent); box-shadow:0 1px 2px rgba(20,30,50,.04), 0 6px 18px rgba(20,30,50,.05) !important; }
+  .btn-primary,.btn-ingresar{ background:var(--accent) !important; border-radius:999px; padding:11px 26px; box-shadow:0 2px 8px rgba(47,68,104,.22) !important; transition:background .2s, box-shadow .2s, transform .2s; }
+  .btn-primary:hover,.btn-ingresar:hover{ background:#3A537D !important; box-shadow:0 4px 14px rgba(47,68,104,.28) !important; transform:translateY(-1px); }
+  .btn-secondary{ background:var(--tint) !important; border:1px solid transparent !important; color:var(--accent) !important; border-radius:999px; padding:10px 20px; }
+  .btn-secondary:hover{ background:var(--tint-2) !important; }
+  .btn-add{ background:var(--tint); border:1px solid transparent; color:var(--accent); border-radius:999px; }
+  .btn-add:hover{ background:var(--tint-2); border-color:transparent; }
+  .btn-remove{ border-color:transparent; background:var(--tint); color:var(--ink-soft); border-radius:999px; }
+  .btn-remove:hover{ background:#F3DDDD; color:#8A2A2A; border-color:transparent; }
+  .prog-add{ border-radius:10px; background:var(--tint); border-color:transparent; }
+  .prog-add:hover{ background:var(--tint-2); border-color:transparent; }
+  .prog-add b{ color:var(--accent); }
+  .tab{ border-radius:10px; }
+  .theme-toggle-btn{ background:var(--card-bg); box-shadow:0 2px 8px rgba(20,30,50,.1) !important; }
+  .card-grid > *{ border-top:3px solid var(--accent); background:var(--card-bg); box-shadow:0 1px 2px rgba(20,30,50,.04), 0 6px 18px rgba(20,30,50,.05) !important; transition:transform .2s, box-shadow .2s; }
+  .card-grid > *:hover{ transform:translateY(-3px) !important; box-shadow:0 10px 26px rgba(20,30,50,.12) !important; }
+  input[type=text],input[type=date],input[type=time],input[type=number],textarea,select{ background:var(--input-bg); }
+  .prog-item{ border-left:4px solid var(--accent); box-shadow:0 1px 2px rgba(20,30,50,.04); }
+  .prog-item [class*=tipo],.prog-item .lbl-tipo{ color:var(--accent); }
 </style>
 </head>
 <body>
@@ -2180,7 +2253,7 @@ function renderNav(){
   if(state.isAdmin) extra = `<button type="button" class="tab" onclick="state.stage='admin';render();">🛠 Panel admin</button>` + extra;
   qs('spine').innerHTML = `<div class="brand"><div class="crest">${CREST_SVG}</div><h1>Agenda Dominical</h1><p>${escapeHtml(state.barrioNombre)||'Agenda dominical del barrio'}</p></div>${spine}
     <div style="margin-top:auto;">${extra}</div>
-    <div class="footer-note">"La reverencia invita a la revelación."<br>— Élder Boyd K. Packer<br><span style="opacity:.6">Versión 17-nov (programas)</span></div>`;
+    <div class="footer-note">"La reverencia invita a la revelación."<br>— Élder Boyd K. Packer<br><span style="opacity:.6">Versión 10-dic (diseño v2)</span></div>`;
   qs('topbar').innerHTML = spine + extra;
 }
 
