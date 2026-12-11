@@ -2304,7 +2304,7 @@ function renderNav(){
   if(state.isAdmin) extra = `<button type="button" class="tab" onclick="state.stage='admin';render();">🛠 Panel admin</button>` + extra;
   qs('spine').innerHTML = `<div class="brand"><div class="crest">${CREST_SVG}</div><h1>Agenda Dominical</h1><p>${escapeHtml(state.barrioNombre)||'Agenda dominical del barrio'}</p></div>${spine}
     <div style="margin-top:auto;">${extra}</div>
-    <div class="footer-note">"La reverencia invita a la revelación."<br>— Élder Boyd K. Packer<br><span style="opacity:.6">Versión 10-dic (pdf v3)</span></div>`;
+    <div class="footer-note">"La reverencia invita a la revelación."<br>— Élder Boyd K. Packer<br><span style="opacity:.6">Versión 10-dic (pdf v4)</span></div>`;
   qs('topbar').innerHTML = spine + extra;
 }
 
@@ -3373,6 +3373,7 @@ function renderConfig(){
     <textarea id="config-miembros-bulk" class="auto-grow" rows="1" placeholder="Ej.:&#10;Juan Pérez&#10;María López&#10;Carlos Sánchez" oninput="autoGrow(this)"></textarea>
     <button type="button" class="btn-primary" onclick="cargarMiembrosBulk()">Agregar a la lista</button>
     <label style="margin-top:16px;">Lista actual (${(state.config.miembros||[]).length})</label>
+    ${(state.config.miembros||[]).length?`<button type="button" class="btn-secondary" style="margin-bottom:10px;" onclick="borrarTodosMiembros()">Borrar toda la lista</button>`:''}
     <div id="config-miembros"></div>
   </fieldset>`;
 }
@@ -3454,6 +3455,12 @@ window.miembrosDesdePdf = async function(input){
     autoGrow(campo);
     if(est) est.textContent = nombres.length+' nombre(s) detectados. Revísalos abajo, corrige lo que haga falta y pulsa "Agregar a la lista".';
   }catch(e){ if(est) est.textContent=''; alert('No se pudo leer el PDF: '+(e.message||e)); }
+};
+window.borrarTodosMiembros = function(){
+  const n = (state.config.miembros||[]).length;
+  if(!n || !confirm('¿Borrar los '+n+' miembros de la lista? Esta acción no se puede deshacer.')) return;
+  state.config.miembros = [];
+  saveConfig(); render(); toast('Lista de miembros vaciada');
 };
 window.cargarMiembrosBulk = function(){
   const campo = qs('config-miembros-bulk');
